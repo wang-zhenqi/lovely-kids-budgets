@@ -6,7 +6,7 @@ domain: storage
 status: active
 updated: 2026-12-17
 verified: 2026-12-17
-source: index.html
+source: src/storage.js、src/store.js
 ---
 
 # 本地保存
@@ -19,7 +19,7 @@ source: index.html
 
 ## 代码入口
 
-`index.html` 的 `load`、`normalize`、`save`。键名是 `lovely-kids-budget-v1`。
+`src/storage.js` 的 `load`、`save`，`src/domain/state.js` 的 `normalize`、`initialState`，`src/store.js` 的 `commit`、`persist`。键名是 `lovely-kids-budget-v1`。
 
 ## 正式文档
 

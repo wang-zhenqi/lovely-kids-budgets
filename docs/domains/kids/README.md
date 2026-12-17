@@ -6,7 +6,7 @@ domain: kids
 status: active
 updated: 2026-12-17
 verified: 2026-12-17
-source: index.html
+source: src/domain/kids.js、src/ui/kids.js
 ---
 
 # 预算、余额与存钱罐
@@ -19,7 +19,7 @@ source: index.html
 
 ## 代码入口
 
-`index.html` 的 `state.kids`。当前孩子由 `state.current` 指出。存钱罐是元素 `#jar`。
+数据是 `state.kids`，当前孩子由 `state.current` 指出。预算规则在 `src/domain/kids.js`。孩子卡片、切换和改预算在 `src/ui/kids.js`，头像和颜色在 `src/ui/looks.js`。存钱罐是元素 `#jar`，水位和硬币动画在 `src/ui/render.js`、`src/ui/effects.js`。
 
 ## 正式文档
 

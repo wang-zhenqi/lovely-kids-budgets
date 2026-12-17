@@ -6,7 +6,7 @@ domain: ledger
 status: active
 updated: 2026-12-17
 verified: 2026-12-17
-source: index.html
+source: src/domain/ledger.js、src/ui/sheets.js
 ---
 
 # 记账
@@ -19,7 +19,7 @@ source: index.html
 
 ## 代码入口
 
-`index.html` 的 `state.logs`。账本是元素 `#ledgerSheet`。金额是输入 `#amount`，备注是输入 `#note`。
+数据是 `state.logs`，规则在 `src/domain/ledger.js`。记账层和账本在 `src/ui/sheets.js`，账本列表由 `src/ui/render.js` 的 `renderLedger` 生成，拖硬币和左滑在 `src/ui/gestures.js`。账本是元素 `#ledgerSheet`。金额是输入 `#amount`，备注是输入 `#note`。
 
 ## 正式文档
 

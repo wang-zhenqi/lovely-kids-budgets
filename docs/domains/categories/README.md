@@ -6,7 +6,7 @@ domain: categories
 status: active
 updated: 2026-12-17
 verified: 2026-12-17
-source: index.html
+source: src/domain/categories.js、src/ui/sheets.js
 ---
 
 # 消费分类
@@ -19,7 +19,7 @@ source: index.html
 
 ## 代码入口
 
-`index.html` 的 `state.cats`，以及分类编辑层 `#catSheet`。
+数据是 `state.cats`，规则在 `src/domain/categories.js`。分类按钮由 `src/ui/render.js` 的 `renderCats` 生成，排布在 `src/ui/layout.js`。分类编辑层 `#catSheet` 在 `src/ui/sheets.js`，长按在 `src/ui/gestures.js`。
 
 ## 正式文档
 
