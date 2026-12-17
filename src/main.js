@@ -1,23 +1,7 @@
-const ICONS = ["🍿","🧸","📚","🎮","🥤","🍦","🍪","🎁","👕","🎈","🎨","⚽","🎵","🍕","🍎","🧃","🧩","🚌"];
-const DEFAULT_CATS = [
-  { id: "snack", name: "零食", icon: "🍿" },
-  { id: "toy", name: "玩具", icon: "🧸" },
-  { id: "book", name: "书本", icon: "📚" },
-  { id: "game", name: "游戏", icon: "🎮" },
-  { id: "drink", name: "冷饮", icon: "🥤" }
-];
-const STORE = "lovely-kids-budget-v1";
-const BUDGET = 50;
-
-const state = normalize(load()) || {
-  current: "qianqian",
-  kids: {
-    qianqian: { name: "芊芊", budget: BUDGET, balance: BUDGET },
-    wanwan: { name: "万万", budget: BUDGET, balance: BUDGET }
-  },
-  cats: DEFAULT_CATS.map((c) => Object.assign({}, c)),
-  logs: []
-};
+import { state, currentKid as kid, commit, persist } from "./store.js";
+import { rebudget, fillRatio, jarMood } from "./domain/kids.js";
+import { checkSpend, recordSpend, removeLog } from "./domain/ledger.js";
+import { ICONS, cleanCatName, addCat, editCat, removeCat, findCat as findCatIn } from "./domain/categories.js";
 
 const app = document.getElementById("app");
 const stage = document.getElementById("stage");
@@ -62,34 +46,8 @@ let editingId = null;
 let pickedIcon = ICONS[0];
 let spendAfterAdd = false;
 
-function load() {
-  try {
-    const raw = localStorage.getItem(STORE);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-function normalize(data) {
-  if (!data) return null;
-  if (!Array.isArray(data.cats) || !data.cats.length) {
-    data.cats = DEFAULT_CATS.map((c) => Object.assign({}, c));
-  }
-  if (!Array.isArray(data.logs)) data.logs = [];
-  return data;
-}
-
-function save() {
-  try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {}
-}
-
-function kid() {
-  return state.kids[state.current];
-}
-
 function findCat(id) {
-  return state.cats.find((c) => c.id === id);
+  return findCatIn(state, id);
 }
 
 function overlayOpen() {
@@ -177,15 +135,8 @@ function closeLedgerSwipes(except) {
 }
 
 function deleteLog(id) {
-  if (!id || !Array.isArray(state.logs)) return;
-  const i = state.logs.findIndex((l) => l.id === id);
-  if (i < 0) return;
-  const log = state.logs[i];
-  const amt = Math.round(Number(log.amount) || 0);
-  const owner = log.kid ? state.kids[log.kid] : null;
-  if (owner && amt > 0) owner.balance += amt;
-  state.logs.splice(i, 1);
-  save();
+  if (!removeLog(state, id)) return;
+  persist();
   render();
 }
 
@@ -205,13 +156,10 @@ function fitBudgetInput(el) {
 
 function applyBudget(kidId, raw) {
   const k = state.kids[kidId];
-  const n = parseInt(String(raw).replace(/\D/g, ""), 10);
-  if (!Number.isFinite(n) || n < 0) return k.budget;
-  const spent = Math.max(0, k.budget - k.balance);
-  k.budget = n;
-  k.balance = Math.max(0, n - spent);
-  save();
-  return n;
+  const next = rebudget(k, raw);
+  if (!next) return k.budget;
+  commit(() => Object.assign(k, next));
+  return next.budget;
 }
 
 let fxToken = 0;
@@ -228,8 +176,7 @@ function displayedAmount() {
 function displayedRatio() {
   const h = parseFloat(fill.style.height);
   if (Number.isFinite(h)) return Math.max(0, Math.min(1, h / 100));
-  const total = kid().budget;
-  return total > 0 ? Math.max(0, Math.min(1, kid().balance / total)) : 0;
+  return fillRatio(kid().balance, kid().budget);
 }
 
 function pointOf(el) {
@@ -336,8 +283,9 @@ function animateJar(fromRatio, toRatio, fromAmt, toAmt, ms, token) {
     fill.style.height = (Math.max(0, Math.min(1, toRatio)) * 100) + "%";
     fill.style.opacity = toRatio <= 0 ? "0" : "1";
     jarNum.textContent = "¥" + toAmt;
-    jar.classList.toggle("is-sad", toRatio > 0 && toRatio < 0.18);
-    jar.classList.toggle("is-empty", toRatio === 0);
+    const mood = jarMood(toRatio);
+    jar.classList.toggle("is-sad", mood.sad);
+    jar.classList.toggle("is-empty", mood.empty);
     jar.classList.remove("is-filling");
   }
   requestAnimationFrame(frame);
@@ -419,14 +367,14 @@ function render(opts) {
   });
 
   if (!keepJar) {
-    const total = kid().budget;
-    const ratio = total > 0 ? Math.max(0, Math.min(1, kid().balance / total)) : 0;
+    const ratio = fillRatio(kid().balance, kid().budget);
+    const mood = jarMood(ratio);
     fill.style.transition = "";
     fill.style.height = (ratio * 100) + "%";
     fill.style.opacity = ratio === 0 ? "0" : "1";
     jarNum.textContent = "¥" + kid().balance;
-    jar.classList.toggle("is-sad", ratio > 0 && ratio < 0.18);
-    jar.classList.toggle("is-empty", ratio === 0);
+    jar.classList.toggle("is-sad", mood.sad);
+    jar.classList.toggle("is-empty", mood.empty);
   }
   renderLedger();
 }
@@ -580,31 +528,25 @@ function closeCatSheet() {
   catNameEl.blur();
 }
 
+function shake(el) {
+  el.classList.remove("shake");
+  void el.offsetWidth;
+  el.classList.add("shake");
+}
+
 function saveCatSheet() {
-  const name = catNameEl.value.trim();
+  const name = cleanCatName(catNameEl.value);
   if (!name) {
-    catNameEl.classList.remove("shake");
-    void catNameEl.offsetWidth;
-    catNameEl.classList.add("shake");
+    shake(catNameEl);
     return;
   }
   const chainSpend = spendAfterAdd && catMode === "add";
-  let newId = null;
-  if (catMode === "add") {
-    newId = "c" + Date.now();
-    state.cats.push({
-      id: newId,
-      name: name.slice(0, 6),
-      icon: pickedIcon
-    });
-  } else {
-    const c = findCat(editingId);
-    if (c) {
-      c.name = name.slice(0, 6);
-      c.icon = pickedIcon;
-    }
-  }
-  save();
+  const fields = { name: name, icon: pickedIcon };
+  const newId = commit((s) => {
+    if (catMode === "add") return addCat(s, Object.assign({ now: Date.now() }, fields));
+    editCat(s, editingId, fields);
+    return null;
+  });
   closeCatSheet();
   renderCats();
   if (chainSpend && newId) openSheet(newId);
@@ -612,8 +554,7 @@ function saveCatSheet() {
 
 function deleteEditingCat() {
   if (!editingId) return;
-  state.cats = state.cats.filter((c) => c.id !== editingId);
-  save();
+  commit((s) => removeCat(s, editingId));
   closeCatSheet();
   renderCats();
 }
@@ -668,45 +609,31 @@ function closeSheet() {
 }
 
 function confirmSpend() {
-  if (kid().balance <= 0) {
+  const check = checkSpend(kid().balance, amountEl.value);
+  if (check.error === "empty") {
     closeSheet();
     return;
   }
-  const n = parseInt(String(amountEl.value).replace(/\D/g, ""), 10);
-  if (!n || n <= 0) {
-    amountEl.classList.remove("shake");
-    void amountEl.offsetWidth;
-    amountEl.classList.add("shake");
+  if (check.error) {
+    shake(amountEl);
+    if (check.error === "over") toast("只剩 ¥" + kid().balance);
     return;
   }
-  if (n > kid().balance) {
-    amountEl.classList.remove("shake");
-    void amountEl.offsetWidth;
-    amountEl.classList.add("shake");
-    toast("只剩 ¥" + kid().balance);
-    return;
-  }
+  const n = check.amount;
   const catId = pendingCat;
-  const cat = findCat(catId);
   const fromAmt = displayedAmount();
   const fromRatio = displayedRatio();
-  kid().balance -= n;
-  if (!Array.isArray(state.logs)) state.logs = [];
-  state.logs.unshift({
-    id: "l" + Date.now(),
-    kid: state.current,
+  commit((s) => recordSpend(s, {
+    kidId: s.current,
     catId: catId,
-    name: cat ? cat.name : "",
-    icon: cat ? cat.icon : "📦",
+    cat: findCat(catId),
     amount: n,
-    note: noteEl.value.trim(),
-    at: Date.now()
-  });
-  save();
+    note: noteEl.value,
+    now: Date.now()
+  }));
   closeSheet();
   const after = kid().balance;
-  const budget = kid().budget;
-  const toRatio = budget > 0 ? Math.max(0, Math.min(1, after / budget)) : 0;
+  const toRatio = fillRatio(after, kid().budget);
   render({ keepJar: true });
   playStream({
     mode: "out",
@@ -774,34 +701,31 @@ jar.addEventListener("pointercancel", () => {
   if (dragging) endDrag();
 });
 
+function selectKid(id) {
+  commit((st) => { st.current = id; });
+  render();
+}
+
 document.querySelectorAll(".kid").forEach((card) => {
   const input = card.querySelector("[data-budget]");
 
   card.addEventListener("click", (e) => {
     if (overlayOpen()) return;
     if (e.target.closest(".budget")) return;
-    state.current = card.dataset.kid;
-    save();
-    render();
+    selectKid(card.dataset.kid);
   });
 
   card.addEventListener("keydown", (e) => {
     if (e.target === input) return;
     if (e.key !== "Enter" && e.key !== " ") return;
     e.preventDefault();
-    state.current = card.dataset.kid;
-    save();
-    render();
+    selectKid(card.dataset.kid);
   });
 
   input.addEventListener("pointerdown", (e) => e.stopPropagation());
 
   input.addEventListener("focus", () => {
-    if (state.current !== card.dataset.kid) {
-      state.current = card.dataset.kid;
-      save();
-      render();
-    }
+    if (state.current !== card.dataset.kid) selectKid(card.dataset.kid);
     requestAnimationFrame(() => input.select());
   });
 
@@ -831,7 +755,7 @@ document.querySelectorAll(".kid").forEach((card) => {
     fitBudgetInput(input);
     const after = state.kids[id].balance;
     if (state.current === id && after > before) {
-      const toRatio = n > 0 ? Math.max(0, Math.min(1, after / n)) : 0;
+      const toRatio = fillRatio(after, n);
       render({ keepJar: true });
       playStream({
         mode: "in",
