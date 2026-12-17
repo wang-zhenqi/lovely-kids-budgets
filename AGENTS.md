@@ -10,7 +10,7 @@
 
 领域规则以 `docs/domains/` 为准。下面只标文件入口：
 
-- 孩子与额度：`index.html` 的 `state.kids`
+- 预算、余额与存钱罐：`index.html` 的 `state.kids`
 - 消费分类：`index.html` 的 `state.cats`
 - 记账：`index.html` 的 `state.logs`
 - 本地保存：`index.html` 的 `load`、`save`、`normalize`

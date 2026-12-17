@@ -1,15 +1,15 @@
 ---
-title: 孩子与额度
+title: 预算、余额与存钱罐
 kind: reference
 audience: agent
 domain: kids
 status: active
-updated: 2026-09-26
-verified: 2026-09-26
+updated: 2026-12-17
+verified: 2026-12-17
 source: index.html
 ---
 
-# 孩子与额度
+# 预算、余额与存钱罐
 
 本领域包含芊芊、万万、预算、余额、存钱罐。
 
@@ -23,7 +23,7 @@ source: index.html
 
 ## 正式文档
 
-尚无。新文档放在本目录，并在 `docs/INDEX.md` 的对应行填上路径。
+- [预算与余额](预算与余额.md)
 
 ## 不读
 

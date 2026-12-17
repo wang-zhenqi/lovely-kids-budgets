@@ -15,11 +15,11 @@ source: docs/SCHEMA.md
 
 | 问题 | 先读 | 再读 | 不读 |
 | --- | --- | --- | --- |
-| 孩子、预算、余额或存钱罐现在怎样 | [kids](domains/kids/README.md) | 该领域里被点名的那一篇 | 收件箱、`docs/superpowers/`、其他领域 |
-| 消费分类现在怎样 | [categories](domains/categories/README.md) | 该领域里被点名的那一篇 | 收件箱、`docs/superpowers/`、其他领域 |
-| 记账、账本、金额或备注现在怎样 | [ledger](domains/ledger/README.md) | 该领域里被点名的那一篇 | 收件箱、`docs/superpowers/`、其他领域 |
-| 本地保存现在怎样 | [storage](domains/storage/README.md) | 该领域里被点名的那一篇 | 收件箱、`docs/superpowers/`、其他领域 |
-| 产品决定做成什么样 | [需求](requirements/README.md) | [给其他家庭使用](requirements/给其他家庭使用.md) | 收件箱、设计说明、实现计划 |
+| 孩子、预算、余额或存钱罐现在怎样 | [kids](domains/kids/README.md) | [预算与余额](domains/kids/预算与余额.md) | 收件箱、`docs/superpowers/`、其他领域 |
+| 消费分类现在怎样 | [categories](domains/categories/README.md) | [消费分类](domains/categories/消费分类.md) | 收件箱、`docs/superpowers/`、其他领域 |
+| 记账、账本、金额或备注现在怎样 | [ledger](domains/ledger/README.md) | [记账](domains/ledger/记账.md) | 收件箱、`docs/superpowers/`、其他领域 |
+| 本地保存现在怎样 | [storage](domains/storage/README.md) | [本地保存](domains/storage/本地保存.md) | 收件箱、`docs/superpowers/`、其他领域 |
+| 产品决定做成什么样 | [需求](requirements/README.md) | 被点名的那一篇 `active` 正式需求；尚无 | `draft` 正式需求、收件箱、设计说明、实现计划 |
 | 为什么这样选 | [decisions](decisions/README.md) | 已接受的那一篇 ADR | 已取代的 ADR，除非问题是「曾经为什么」 |
 | 记下或整理儿童金钱经验 | [理论](theory/README.md) | 技能 `kb-bootstrap` 的 `references/theory.md`；已有文章时再加那一篇 | 碎片，除非正在把这一条收进文章 |
 | 设计正式需求时对照儿童金钱经验 | [理论](theory/README.md) | 被点名的那一篇文章 | `theory/fragments/`、已取代的 ADR |

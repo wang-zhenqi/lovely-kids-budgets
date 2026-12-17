@@ -4,8 +4,8 @@ kind: reference
 audience: agent
 domain: ledger
 status: active
-updated: 2026-09-26
-verified: 2026-09-26
+updated: 2026-12-17
+verified: 2026-12-17
 source: index.html
 ---
 
@@ -23,7 +23,7 @@ source: index.html
 
 ## 正式文档
 
-尚无。新文档放在本目录，并在 `docs/INDEX.md` 的对应行填上路径。
+- [记账](记账.md)
 
 ## 不读
 

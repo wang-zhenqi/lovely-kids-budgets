@@ -26,6 +26,4 @@ source: index.html
 | 金额 | 记账时填写的数字 | 输入 `#amount` | ledger |
 | 备注 | 记账时可选的短说明 | 输入 `#note` | ledger |
 | 本地保存 | 浏览器里持久化的应用状态 | `localStorage` 键 `lovely-kids-budget-v1`；函数 `load`、`save`、`normalize` | storage |
-| 家庭 | 使用本产品的一户，有一个或多个孩子 | 尚无，代码只有芊芊和万万 | kids |
-
 本表只固定名称和代码位置。行为规则写在对应领域的正式文档里。
