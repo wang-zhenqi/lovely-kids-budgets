@@ -2,10 +2,10 @@ import { render, renderCats } from "./ui/render.js";
 import { watchViewport } from "./ui/layout.js";
 import { bindSheets } from "./ui/sheets.js";
 import { bindGestures } from "./ui/gestures.js";
-import { bindKids } from "./ui/kids.js";
+import { mountKids } from "./ui/kids.js";
 
 bindGestures();
-bindKids();
+mountKids();
 bindSheets();
 window.addEventListener("contextmenu", (e) => e.preventDefault());
 

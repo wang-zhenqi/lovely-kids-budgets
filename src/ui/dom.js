@@ -1,6 +1,7 @@
 const byId = (id) => document.getElementById(id);
 
 export const app = byId("app");
+export const kidsEl = byId("kids");
 export const stage = byId("stage");
 export const catsEl = byId("cats");
 export const jar = byId("jar");

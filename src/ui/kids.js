@@ -1,6 +1,7 @@
 import { state, commit } from "../store.js";
 import { rebudget, fillRatio } from "../domain/kids.js";
-import { overlayOpen } from "./dom.js";
+import { kidsEl, overlayOpen } from "./dom.js";
+import { kidLook } from "./looks.js";
 import { render, fitBudgetInput } from "./render.js";
 import { displayedAmount, displayedRatio, playStream } from "./effects.js";
 
@@ -82,6 +83,30 @@ function bindKidCard(card) {
   });
 }
 
-export function bindKids() {
-  document.querySelectorAll(".kid").forEach(bindKidCard);
+function kidCard(id, k) {
+  const look = kidLook(id);
+  const card = document.createElement("div");
+  card.className = "kid";
+  card.dataset.kid = id;
+  card.setAttribute("role", "button");
+  card.tabIndex = 0;
+  card.setAttribute("aria-pressed", "false");
+  card.style.setProperty("--kid", look.color);
+  card.innerHTML =
+    '<span class="avatar"></span><span class="name"></span>' +
+    '<label class="budget"><span class="yen">¥</span>' +
+    '<input data-budget inputmode="numeric" maxlength="5" /></label>';
+  card.querySelector(".avatar").textContent = look.avatar;
+  card.querySelector(".name").textContent = k.name;
+  card.querySelector("[data-budget]").setAttribute("aria-label", k.name + "的预算");
+  return card;
+}
+
+export function mountKids() {
+  kidsEl.innerHTML = "";
+  Object.entries(state.kids).forEach(([id, k]) => {
+    const card = kidCard(id, k);
+    kidsEl.appendChild(card);
+    bindKidCard(card);
+  });
 }

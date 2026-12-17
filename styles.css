@@ -115,12 +115,8 @@ body {
   -webkit-user-select: text;
 }
 
-.kid.is-on { color: #fff; }
-.kid.is-on[data-kid="qianqian"] { background: var(--qian); }
-.kid.is-on[data-kid="wanwan"] { background: var(--wan); }
-.kid.is-on .budget { background: rgba(255, 255, 255, 0.95); }
-.kid.is-on[data-kid="qianqian"] .budget { color: var(--qian); }
-.kid.is-on[data-kid="wanwan"] .budget { color: var(--wan); }
+.kid.is-on { color: #fff; background: var(--kid); }
+.kid.is-on .budget { background: rgba(255, 255, 255, 0.95); color: var(--kid); }
 
 .stage {
   position: relative;
@@ -260,9 +256,6 @@ body {
   min-width: 0;
   flex: 1;
 }
-
-.ledger-row.is-qianqian { --kid: var(--qian); }
-.ledger-row.is-wanwan { --kid: var(--wan); }
 
 .ledger-row .who {
   display: flex;

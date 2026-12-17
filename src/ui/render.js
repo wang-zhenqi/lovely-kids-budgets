@@ -3,6 +3,7 @@ import { fillRatio, jarMood } from "../domain/kids.js";
 import { catsEl, jar, fill, jarNum, ledgerList } from "./dom.js";
 import { cancelEffects } from "./effects.js";
 import { layoutFan } from "./layout.js";
+import { kidLook } from "./looks.js";
 
 function escapeHtml(s) {
   return String(s)
@@ -33,8 +34,8 @@ export function renderLedger() {
     return;
   }
   ledgerList.innerHTML = logs.map((log) => {
-    const kidId = log.kid === "wanwan" ? "wanwan" : log.kid === "qianqian" ? "qianqian" : "";
-    const kidName = kidId && state.kids[kidId] ? state.kids[kidId].name : "";
+    const owner = Object.hasOwn(state.kids, log.kid) ? state.kids[log.kid] : null;
+    const kidName = owner ? owner.name : "";
     const icon = log.icon || "📦";
     const catName = escapeHtml(log.name || "分类");
     const note = log.note
@@ -44,9 +45,11 @@ export function renderLedger() {
       ? '<span class="kid-name">' + escapeHtml(kidName) + "</span>" +
         '<span class="cat-name">' + catName + "</span>"
       : '<span class="cat-name">' + catName + "</span>";
-    const rowClass = "ledger-row" + (kidId ? " is-" + kidId : "");
+    const row = owner
+      ? '<div class="ledger-row is-' + escapeHtml(log.kid) + '" style="--kid: ' + kidLook(log.kid).color + '">'
+      : '<div class="ledger-row">';
     return '<div class="ledger-item" data-log="' + escapeHtml(log.id) + '">' +
-      '<div class="' + rowClass + '">' +
+      row +
         '<div class="ico">' + icon + "</div>" +
         '<div class="meta">' +
           '<div class="who">' + who + "</div>" +
@@ -67,8 +70,7 @@ export function renderLedger() {
 export function render(opts) {
   const keepJar = opts && opts.keepJar;
   if (!keepJar) cancelEffects();
-  const accent = state.current === "qianqian" ? "var(--qian)" : "var(--wan)";
-  document.documentElement.style.setProperty("--accent", accent);
+  document.documentElement.style.setProperty("--accent", kidLook(state.current).color);
 
   document.querySelectorAll(".kid").forEach((btn) => {
     const on = btn.dataset.kid === state.current;
