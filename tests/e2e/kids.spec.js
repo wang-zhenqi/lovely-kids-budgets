@@ -1,5 +1,4 @@
-import { test, expect } from "@playwright/test";
-import { open, stored, kidCard, setBudget, spend } from "./helpers.js";
+import { test, expect, open, stored, kidCard, setBudget, spend } from "./helpers.js";
 
 test("初始状态：两个孩子，预算 50，存钱罐 ¥50，5 个默认分类", async ({ page }) => {
   await open(page);

@@ -1,4 +1,18 @@
-import { expect } from "@playwright/test";
+import { test as base, expect } from "@playwright/test";
+
+export { expect };
+
+export const test = base.extend({
+  noPageErrors: [
+    async ({ page }, use) => {
+      const errors = [];
+      page.on("pageerror", (err) => errors.push(err.message));
+      await use();
+      expect(errors, "页面抛出了未捕获的错误").toEqual([]);
+    },
+    { auto: true }
+  ]
+});
 
 export const STORE = "lovely-kids-budget-v1";
 

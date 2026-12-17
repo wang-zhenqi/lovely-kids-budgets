@@ -1,5 +1,4 @@
-import { test, expect } from "@playwright/test";
-import { open, stored, STORE, setBudget } from "./helpers.js";
+import { test, expect, open, stored, STORE, setBudget } from "./helpers.js";
 
 const kids = {
   qianqian: { name: "芊芊", budget: 80, balance: 30 },

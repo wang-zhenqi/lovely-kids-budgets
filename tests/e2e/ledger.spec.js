@@ -1,5 +1,4 @@
-import { test, expect } from "@playwright/test";
-import { open, stored, cat, dragCoinTo, spend, openLedger, swipeLeft, kidCard } from "./helpers.js";
+import { test, expect, open, stored, cat, dragCoinTo, spend, openLedger, swipeLeft, kidCard } from "./helpers.js";
 
 test("拖硬币到分类打开记账层", async ({ page }) => {
   await open(page);

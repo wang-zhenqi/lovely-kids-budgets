@@ -1,5 +1,4 @@
-import { test, expect } from "@playwright/test";
-import { open, stored, cat, dragCoinTo, longPress, spend, openLedger } from "./helpers.js";
+import { test, expect, open, stored, cat, dragCoinTo, longPress, spend, openLedger } from "./helpers.js";
 
 test("点添加新建分类：名称必填，最多 6 个字", async ({ page }) => {
   await open(page);
