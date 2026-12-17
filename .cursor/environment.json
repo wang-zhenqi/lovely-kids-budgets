@@ -1,0 +1,11 @@
+{
+  "install": "npm ci && npx playwright install --with-deps chromium",
+  "terminals": [
+    {
+      "name": "Web",
+      "command": "PORT=8765 node scripts/serve.mjs",
+      "description": "存钱罐页面，http://127.0.0.1:8765/"
+    }
+  ],
+  "ports": [{ "name": "web", "port": 8765 }]
+}

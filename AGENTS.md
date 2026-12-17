@@ -8,13 +8,7 @@
 
 ## Cursor Cloud specific instructions
 
-没有 lint 和构建。安装阶段安装测试依赖和 Chromium：
-
-`npm ci && npx playwright install --with-deps chromium`
-
-环境启动时在 8765 端口提供页面。该端口已在监听时，启动命令立刻退出：
-
-`bash -c 'if (echo >/dev/tcp/127.0.0.1/8765) >/dev/null 2>&1; then exit 0; fi; PORT=8765 exec node scripts/serve.mjs'`
+环境配置在 `.cursor/environment.json`：安装阶段装好测试依赖和 Chromium，名为 Web 的终端在 8765 端口提供页面。改环境就改这个文件，并提交到 `main`。
 
 用浏览器打开 `http://127.0.0.1:8765/`，不要直接打开 `index.html` 文件：ES module 不能从 `file://` 加载。记一笔账时，把存钱罐拖到消费分类上，再填写金额。测试见下文「测试」。
 
