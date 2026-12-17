@@ -4,14 +4,14 @@ kind: reference
 audience: agent
 domain: meta
 status: active
-updated: 2026-09-26
+updated: 2026-12-17
 verified: 2026-09-26
 source: index.html
 ---
 
 # 术语表
 
-正式文档只用下表中的名称。对话里的临时代号先在这里登记，再写入 `docs/domains/` 或 `docs/decisions/`。
+正式文档只用下表中的产品名称，以及技能 `kb-bootstrap` 的 `references/terms.md` 里的知识库名词。对话里的临时代号先在这里登记。
 
 | 正式名称 | 所指 | 代码位置 | 领域 |
 | --- | --- | --- | --- |
@@ -26,8 +26,6 @@ source: index.html
 | 金额 | 记账时填写的数字 | 输入 `#amount` | ledger |
 | 备注 | 记账时可选的短说明 | 输入 `#note` | ledger |
 | 本地保存 | 浏览器里持久化的应用状态 | `localStorage` 键 `lovely-kids-budget-v1`；函数 `load`、`save`、`normalize` | storage |
-| 正式需求 | 已经决定的产品意图，也称 PRD | `docs/requirements/` | requirements |
-| 理论碎片 | 还不能当依据的一条儿童金钱经验 | `docs/theory/fragments/` | theory |
-| 理论文章 | 已收拢、可供设计正式需求时引用的理论正文 | `docs/theory/` | theory |
+| 家庭 | 使用本产品的一户，有一个或多个孩子 | 尚无，代码只有芊芊和万万 | kids |
 
 本表只固定名称和代码位置。行为规则写在对应领域的正式文档里。
