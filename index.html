@@ -481,6 +481,49 @@
       100% { opacity: 0; transform: translate(-50%, -28px); }
     }
 
+    .fly-coin {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 70;
+      width: var(--coin-size, 48px);
+      height: var(--coin-size, 48px);
+      pointer-events: none;
+      filter: drop-shadow(0 6px 10px rgba(160, 90, 8, 0.35));
+    }
+
+    .fly-coin svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .jar.is-filling .slot {
+      animation: slot-gulp 0.42s ease-in-out infinite;
+    }
+
+    @keyframes slot-gulp {
+      0%, 100% { transform: translateX(-50%) scaleX(1); }
+      50% { transform: translateX(-50%) scaleX(1.14); }
+    }
+
+    .jar.is-filling .fill::before {
+      animation: surface-rise 0.55s ease-in-out infinite;
+    }
+
+    @keyframes surface-rise {
+      0%, 100% { transform: translateY(0) scaleX(1); }
+      50% { transform: translateY(-4px) scaleX(1.05); }
+    }
+
+    .cat.is-catch .cat-icon {
+      animation: catch-pop 0.32s ease;
+    }
+
+    @keyframes catch-pop {
+      40% { transform: scale(1.16); }
+    }
+
     .cat {
       position: absolute;
       left: var(--x);
@@ -1078,7 +1121,195 @@
       return n;
     }
 
-    function render() {
+    let fxToken = 0;
+
+    function clearCoins() {
+      document.querySelectorAll(".fly-coin").forEach((n) => n.remove());
+    }
+
+    function displayedAmount() {
+      const n = parseInt(String(jarNum.textContent).replace(/\D/g, ""), 10);
+      return Number.isFinite(n) ? n : kid().balance;
+    }
+
+    function displayedRatio() {
+      const h = parseFloat(fill.style.height);
+      if (Number.isFinite(h)) return Math.max(0, Math.min(1, h / 100));
+      const total = kid().budget;
+      return total > 0 ? Math.max(0, Math.min(1, kid().balance / total)) : 0;
+    }
+
+    function pointOf(el) {
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 && r.height < 2) return null;
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }
+
+    function catButton(catId) {
+      const nodes = catsEl.querySelectorAll("[data-cat]");
+      for (const n of nodes) if (n.dataset.cat === catId) return n;
+      return null;
+    }
+
+    function coinCount(amount) {
+      if (amount <= 0) return 0;
+      return Math.max(3, Math.min(8, Math.ceil(amount / 10)));
+    }
+
+    function quad(t, a, b, c) {
+      const u = 1 - t;
+      return u * u * a + 2 * u * t * b + t * t * c;
+    }
+
+    function arcControl(sx, sy, ex, ey, mode) {
+      const mx = (sx + ex) / 2;
+      const my = (sy + ey) / 2;
+      if (mode === "in") {
+        const side = sx < window.innerWidth / 2 ? -1 : 1;
+        return { x: mx + side * 86, y: my - 16 };
+      }
+      const lift = Math.max(64, Math.min(150, Math.hypot(ex - sx, ey - sy) * 0.42));
+      return { x: mx, y: Math.min(sy, ey) - lift };
+    }
+
+    let coinSeq = 0;
+
+    function makeCoinSvg() {
+      const src = ghost.querySelector("svg");
+      if (!src) return null;
+      const n = ++coinSeq;
+      const wrap = document.createElement("div");
+      wrap.innerHTML = src.outerHTML
+        .replaceAll("coinFace", "coinFace" + n)
+        .replaceAll("coinRim", "coinRim" + n);
+      return wrap.firstElementChild;
+    }
+
+    function flyCoin(sx, sy, ex, ey, delay, mode, flight) {
+      const svg = makeCoinSvg();
+      if (!svg) return;
+      const el = document.createElement("div");
+      el.className = "fly-coin";
+      el.appendChild(svg);
+      document.body.appendChild(el);
+      const c = arcControl(sx, sy, ex, ey, mode);
+      const frames = [];
+      const steps = 18;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const x = quad(t, sx, c.x, ex);
+        const y = quad(t, sy, c.y, ey);
+        let opacity = 1;
+        let scale = 1;
+        if (mode === "out") {
+          opacity = t < 0.08 ? t / 0.08 : t > 0.88 ? (1 - t) / 0.12 : 1;
+          scale = t < 0.12 ? 0.4 + (t / 0.12) * 0.6 : 1 - (t - 0.12) * 0.42;
+        } else {
+          opacity = t < 0.06 ? t / 0.06 : t > 0.84 ? (1 - t) / 0.16 : 1;
+          scale = t < 0.12 ? 0.62 : 1.08 - t * 0.72;
+        }
+        frames.push({
+          transform: "translate(" + x.toFixed(1) + "px, " + y.toFixed(1) + "px) translate(-50%, -50%) scale(" + scale.toFixed(3) + ") rotate(" + (t * (mode === "out" ? 48 : -36)).toFixed(1) + "deg)",
+          opacity: Math.max(0, opacity)
+        });
+      }
+      const anim = el.animate(frames, {
+        duration: flight,
+        delay: delay,
+        easing: "linear",
+        fill: "forwards"
+      });
+      anim.onfinish = () => el.remove();
+    }
+
+    function animateJar(fromRatio, toRatio, fromAmt, toAmt, ms, token) {
+      const t0 = performance.now();
+      fill.style.transition = "none";
+      function frame(now) {
+        if (token !== fxToken) return;
+        const p = Math.min(1, (now - t0) / ms);
+        const s = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+        const ratio = fromRatio + (toRatio - fromRatio) * s;
+        const amt = Math.round(fromAmt + (toAmt - fromAmt) * s);
+        fill.style.height = (Math.max(0, Math.min(1, ratio)) * 100) + "%";
+        fill.style.opacity = ratio <= 0.001 ? "0" : "1";
+        jarNum.textContent = "¥" + amt;
+        if (p < 1) {
+          requestAnimationFrame(frame);
+          return;
+        }
+        fill.style.transition = "";
+        fill.style.height = (Math.max(0, Math.min(1, toRatio)) * 100) + "%";
+        fill.style.opacity = toRatio <= 0 ? "0" : "1";
+        jarNum.textContent = "¥" + toAmt;
+        jar.classList.toggle("is-sad", toRatio > 0 && toRatio < 0.18);
+        jar.classList.toggle("is-empty", toRatio === 0);
+        jar.classList.remove("is-filling");
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function playStream(spec) {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduce || spec.amount <= 0) {
+        render();
+        return;
+      }
+      const mouth = pointOf(jar.querySelector(".slot"));
+      let other = null;
+      if (spec.mode === "in") {
+        const chip = pointOf(document.querySelector('.kid[data-kid="' + spec.kidId + '"] .budget'));
+        if (chip) {
+          const side = chip.x < window.innerWidth / 2 ? -1 : 1;
+          other = { x: chip.x + side * 36, y: Math.max(8, chip.y - 8) };
+        }
+      } else {
+        const btn = catButton(spec.catId);
+        other = pointOf(btn ? btn.querySelector(".cat-icon") : null);
+      }
+      if (!mouth || !other) {
+        render();
+        return;
+      }
+      const token = ++fxToken;
+      clearCoins();
+      const count = coinCount(spec.amount);
+      const flight = spec.mode === "in" ? 760 : 680;
+      const stagger = 110;
+      const stream = stagger * (count - 1) + flight;
+      const waterDelay = spec.mode === "in" ? 260 : 50;
+      const waterMs = Math.max(420, stream - waterDelay);
+      const start = spec.mode === "in" ? other : mouth;
+      const end = spec.mode === "in" ? mouth : other;
+      if (spec.mode === "in") jar.classList.add("is-filling");
+      for (let i = 0; i < count; i++) {
+        const spread = (i - (count - 1) / 2) * 10;
+        flyCoin(start.x + spread, start.y, end.x, end.y, i * stagger, spec.mode, flight);
+      }
+      setTimeout(() => {
+        if (token !== fxToken) return;
+        animateJar(spec.fromRatio, spec.toRatio, spec.fromAmt, spec.toAmt, waterMs, token);
+      }, waterDelay);
+      if (spec.mode === "out" && spec.catId) {
+        setTimeout(() => {
+          if (token !== fxToken) return;
+          const btn = catButton(spec.catId);
+          if (!btn) return;
+          btn.classList.remove("is-catch");
+          void btn.offsetWidth;
+          btn.classList.add("is-catch");
+        }, Math.round(flight * 0.84));
+      }
+    }
+
+    function render(opts) {
+      const keepJar = opts && opts.keepJar;
+      if (!keepJar) {
+        fxToken++;
+        clearCoins();
+        jar.classList.remove("is-filling");
+      }
       const accent = state.current === "qianqian" ? "var(--qian)" : "var(--wan)";
       document.documentElement.style.setProperty("--accent", accent);
 
@@ -1094,13 +1325,16 @@
         fitBudgetInput(input);
       });
 
-      const total = kid().budget;
-      const ratio = total > 0 ? Math.max(0, Math.min(1, kid().balance / total)) : 0;
-      fill.style.height = (ratio * 100) + "%";
-      fill.style.opacity = ratio === 0 ? "0" : "1";
-      jarNum.textContent = "¥" + kid().balance;
-      jar.classList.toggle("is-sad", ratio > 0 && ratio < 0.18);
-      jar.classList.toggle("is-empty", ratio === 0);
+      if (!keepJar) {
+        const total = kid().budget;
+        const ratio = total > 0 ? Math.max(0, Math.min(1, kid().balance / total)) : 0;
+        fill.style.transition = "";
+        fill.style.height = (ratio * 100) + "%";
+        fill.style.opacity = ratio === 0 ? "0" : "1";
+        jarNum.textContent = "¥" + kid().balance;
+        jar.classList.toggle("is-sad", ratio > 0 && ratio < 0.18);
+        jar.classList.toggle("is-empty", ratio === 0);
+      }
       renderLedger();
     }
 
@@ -1359,13 +1593,16 @@
         toast("只剩 ¥" + kid().balance);
         return;
       }
-      const cat = findCat(pendingCat);
+      const catId = pendingCat;
+      const cat = findCat(catId);
+      const fromAmt = displayedAmount();
+      const fromRatio = displayedRatio();
       kid().balance -= n;
       if (!Array.isArray(state.logs)) state.logs = [];
       state.logs.unshift({
         id: "l" + Date.now(),
         kid: state.current,
-        catId: pendingCat,
+        catId: catId,
         name: cat ? cat.name : "",
         icon: cat ? cat.icon : "📦",
         amount: n,
@@ -1373,12 +1610,20 @@
         at: Date.now()
       });
       save();
-      spendFloat.textContent = "-¥" + n;
-      spendFloat.classList.remove("go");
-      void spendFloat.offsetWidth;
-      spendFloat.classList.add("go");
       closeSheet();
-      render();
+      const after = kid().balance;
+      const budget = kid().budget;
+      const toRatio = budget > 0 ? Math.max(0, Math.min(1, after / budget)) : 0;
+      render({ keepJar: true });
+      playStream({
+        mode: "out",
+        catId: catId,
+        amount: n,
+        fromRatio: fromRatio,
+        toRatio: toRatio,
+        fromAmt: fromAmt,
+        toAmt: after
+      });
       if (navigator.vibrate) navigator.vibrate(12);
     }
 
@@ -1484,7 +1729,28 @@
       });
 
       input.addEventListener("blur", () => {
-        input.value = String(applyBudget(card.dataset.kid, input.value));
+        const id = card.dataset.kid;
+        const before = state.kids[id].balance;
+        const fromAmt = state.current === id ? displayedAmount() : before;
+        const fromRatio = state.current === id ? displayedRatio() : 0;
+        const n = applyBudget(id, input.value);
+        input.value = String(n);
+        fitBudgetInput(input);
+        const after = state.kids[id].balance;
+        if (state.current === id && after > before) {
+          const toRatio = n > 0 ? Math.max(0, Math.min(1, after / n)) : 0;
+          render({ keepJar: true });
+          playStream({
+            mode: "in",
+            kidId: id,
+            amount: after - before,
+            fromRatio: fromRatio,
+            toRatio: toRatio,
+            fromAmt: fromAmt,
+            toAmt: after
+          });
+          return;
+        }
         render();
       });
     });
